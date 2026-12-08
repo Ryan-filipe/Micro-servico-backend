@@ -4,11 +4,13 @@ services:
     environment:
       POSTGRES_DB: catalogo
       POSTGRES_USER: catalogo_app
-      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_PASSWORD: ${CATALOGO_DB_PASSWORD:?Defina CATALOGO_DB_PASSWORD no .env}
+    command: ["postgres", "-c", "hba_file=/etc/postgresql/pg_hba.conf", "-c", "password_encryption=scram-sha-256"]
     ports:
       - "127.0.0.1:${CATALOGO_DB_PORT:-5433}:5432"
     volumes:
       - catalogo-db-data:/var/lib/postgresql/data
+      - ./infra/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U catalogo_app -d catalogo"]
       interval: 5s
@@ -20,11 +22,13 @@ services:
     environment:
       POSTGRES_DB: pedidos
       POSTGRES_USER: pedidos_app
-      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_PASSWORD: ${PEDIDOS_DB_PASSWORD:?Defina PEDIDOS_DB_PASSWORD no .env}
+    command: ["postgres", "-c", "hba_file=/etc/postgresql/pg_hba.conf", "-c", "password_encryption=scram-sha-256"]
     ports:
       - "127.0.0.1:${PEDIDOS_DB_PORT:-5434}:5432"
     volumes:
       - pedidos-db-data:/var/lib/postgresql/data
+      - ./infra/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U pedidos_app -d pedidos"]
       interval: 5s
@@ -50,6 +54,10 @@ services:
       PORT: 3000
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgresql://catalogo_app:${CATALOGO_DB_PASSWORD:?Defina CATALOGO_DB_PASSWORD no .env}@postgres-catalogo:5432/catalogo?schema=public
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?Defina JWT_PUBLIC_KEY no .env}
+      JWT_ISSUER: ${JWT_ISSUER:-pedidos}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-micro-servico-api}
     ports:
       - "127.0.0.1:${CATALOGO_PORT:-3001}:3000"
     depends_on:
