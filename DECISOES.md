@@ -17,6 +17,6 @@
 ## 3. Confirmação de estoque atômica e assíncrona
 
 - **Contexto:** Vários pedidos podem disputar as últimas unidades e o pedido não pode ser confirmado antes de o catálogo efetivar o débito.
-- **Decisão:** Pedidos persiste como pendente e publica evento; catálogo debita todos os itens atomicamente e publica resultado confirmado/rejeitado; pedidos aplica o resultado somente pelo evento de retorno na fila. Usar outbox, idempotência, retry limitado e DLQ.
+- **Decisão:** Pedidos persiste como pendente (valor no código: `pending`) e publica `order.created.v1`; catálogo debita todos os itens atomicamente e publica `stock.processed.v1` com resultado confirmado ou rejeitado (valores no código: `confirmed` e `rejected`); pedidos aplica o resultado somente pelo evento de retorno na fila. Usar outbox, idempotência, retry limitado e DLQ.
 - **Alternativas:** Chamada síncrona que tenta debitar estoque durante a criação; reserva com expiração; débito item a item sem transação; callback HTTP para comunicar o resultado.
 - **Consequências:** Evita estoque negativo e mantém autonomia dos serviços, mas introduz consistência eventual, estados pendentes e necessidade de operação confiável da fila e reprocessamento. A fila é o único canal de retorno do resultado.

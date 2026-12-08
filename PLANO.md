@@ -32,10 +32,10 @@ flowchart LR
     C[Cliente HTTP] -->|HTTPS / JWT de usuário| P[Serviço de pedidos]
     C -->|HTTPS / leitura pública| K[Serviço de catálogo]
     P -->|consulta autenticada de produtos| K
-    P -->|pedido.criado| Q[(RabbitMQ / fila gerenciada)]
-    Q -->|pedido.criado| K
-    K -->|estoque.processado: confirmado ou rejeitado| Q
-    Q -->|estoque.processado.v1| P
+    P -->|order.created.v1| Q[(RabbitMQ / fila gerenciada)]
+    Q -->|order.created.v1| K
+    K -->|stock.processed.v1: confirmado ou rejeitado| Q
+    Q -->|stock.processed.v1| P
     P --> DBP[(PostgreSQL de pedidos)]
     K --> DBK[(PostgreSQL de catálogo)]
 ```
@@ -48,9 +48,9 @@ As chamadas do cliente ao serviço de pedidos usam JWT de usuário. O catálogo 
 
 1. O cliente autenticado envia os produtos e quantidades ao serviço de pedidos.
 2. Pedidos consulta o catálogo por uma rota interna autenticada para validar existência, preço e disponibilidade. Indisponibilidade do catálogo resulta em erro controlado e não cria pedido.
-3. Pedidos grava o pedido em estado `pendente` e publica `pedido.criado`, contendo identificadores e quantidades. A mensagem não é fonte de preço; o pedido persiste os preços unitários validados para preservar o valor aceito.
+3. Pedidos grava o pedido em estado pendente e publica `order.created.v1`, contendo identificadores e quantidades. A mensagem não é fonte de preço; o pedido persiste os preços unitários validados para preservar o valor aceito.
 4. Catálogo consome o evento e tenta debitar todos os itens atomicamente: ou todas as quantidades são debitadas, ou nenhuma. Atualizações concorrentes devem impedir estoque negativo.
-5. Catálogo publica `estoque.processado`, com resultado `confirmado` ou `rejeitado` e motivo seguro quando rejeitado. Resultado rejeitado cobre estoque insuficiente, inclusive disputa simultânea pelo último item.
+5. Catálogo publica `stock.processed.v1`, com resultado confirmado ou rejeitado e motivo seguro quando rejeitado. Resultado rejeitado cobre estoque insuficiente, inclusive disputa simultânea pelo último item.
 6. Pedidos consome o resultado e atualiza o estado do pedido. Processamento repetido dos eventos não pode duplicar pedido nem baixar estoque novamente.
 
 O plano prevê outbox no serviço de pedidos para não perder o evento entre a gravação do pedido e a publicação. A implementação da consistência, idempotência, tentativas e fila de mensagens mortas será detalhada nas fases de mensageria. A baixa do estoque precisa permanecer atômica no banco do catálogo.
@@ -80,9 +80,10 @@ O endpoint interno é somente leitura e não substitui a validação transaciona
 | `GET /health` | — | estado de saúde do serviço | infraestrutura/cliente |
 | `POST /auth/register` | body: nome, e-mail e senha | usuário criado, sem hash de senha | público; cria somente `customer` |
 | `POST /auth/login` | body: e-mail e senha | JWT com `sub`, `role`, `iss`, `aud`, `iat`, `exp` | público, com limite de tentativas |
-| `POST /orders` | JWT customer; body com itens `{ productId, quantity }` | pedido `pendente` com itens e preços registrados | JWT customer |
+| `POST /orders` | JWT customer; body com itens `{ productId, quantity }` | pedido pendente com itens e preços registrados | JWT customer |
 | `GET /orders` | JWT customer; query opcional de paginação | pedidos do usuário autenticado | JWT customer; escopo pelo dono |
 | `GET /orders/:orderId` | JWT customer e parâmetro `orderId` | pedido e itens, ou não encontrado | JWT customer; escopo pelo dono |
+
 O resultado do estoque chega ao serviço de pedidos somente pelo evento `stock.processed.v1` na fila; não existe callback HTTP para esse fluxo. Admins podem autenticar-se, mas operações administrativas do catálogo são feitas diretamente no catálogo com JWT contendo `role=admin`. Não há endpoint de cadastro de admin.
 
 ## Modelo de dados
@@ -123,7 +124,7 @@ O seed cria o usuário administrador a partir de variáveis de ambiente validada
 
 - `id`: UUID, chave primária.
 - `userId`: chave estrangeira para `User`.
-- `status`: enum `pending`, `confirmed`, `rejected`.
+- `status`: estado descrito no plano como pendente, confirmado ou rejeitado; os valores armazenados e usados no código são `pending`, `confirmed` e `rejected`.
 - `totalAmount`: inteiro em unidades menores, calculado pelo serviço.
 - `createdAt`, `updatedAt`: timestamps.
 
@@ -225,6 +226,7 @@ Cada fase tem branch `fase-N-nome`; não fazer push, merge ou deploy sem solicit
 - **Falha entre gravação e publicação:** usar outbox e retries para evitar pedido pendente sem evento.
 - **Concorrência de estoque:** débito precisa ser condicional e transacional por todos os produtos; confirmar isolamento/estratégia no schema do catálogo.
 - **JWT entre serviços:** definir algoritmo, emissor, audiência, rotação e distribuição da chave na fundação. Preferência de arquitetura: assinatura assimétrica para o catálogo verificar tokens sem compartilhar chave de emissão.
+- **Autenticação entre serviços:** definir o mecanismo (chave de API, token de serviço ou IAM) na Fase 3, antes de implementar o endpoint interno.
 - **Resultado de estoque:** o único caminho de retorno ao serviço de pedidos é o evento `stock.processed.v1` pela fila.
 - **Pedido com múltiplos itens:** pedido é confirmado apenas se todo o conjunto puder ser debitado; não há reserva parcial.
 - **Administrador inicial:** seed precisa ser repetível sem duplicar usuário e obter senha via ambiente/gerenciador de segredos.
@@ -250,6 +252,6 @@ Cada fase tem branch `fase-N-nome`; não fazer push, merge ou deploy sem solicit
 ### 3. Confirmação de estoque atômica e assíncrona
 
 - **Contexto:** Vários pedidos podem disputar as últimas unidades e o pedido não pode ser confirmado antes de o catálogo efetivar o débito.
-- **Decisão:** Pedidos persiste como pendente e publica evento; catálogo debita todos os itens atomicamente e publica resultado confirmado/rejeitado; pedidos aplica o resultado. Usar outbox, idempotência, retry limitado e DLQ.
+- **Decisão:** Pedidos persiste como pendente (valor no código: `pending`) e publica `order.created.v1`; catálogo debita todos os itens atomicamente e publica `stock.processed.v1` com resultado confirmado ou rejeitado (valores no código: `confirmed` e `rejected`); pedidos aplica o resultado. Usar outbox, idempotência, retry limitado e DLQ.
 - **Alternativas:** Chamada síncrona que tenta debitar estoque durante a criação; reserva com expiração; débito item a item sem transação.
 - **Consequências:** Evita estoque negativo e mantém autonomia dos serviços, mas introduz consistência eventual, estados pendentes e necessidade de operação confiável da fila e reprocessamento.
