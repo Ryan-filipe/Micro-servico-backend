@@ -1,5 +1,14 @@
 import { defineConfig } from "prisma/config";
+import { resolve } from "node:path";
 import { z } from "zod";
+
+try {
+  process.loadEnvFile(resolve("../../.env"));
+} catch (error) {
+  if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") {
+    throw error;
+  }
+}
 
 const databaseUrlSchema = z.string().url().refine((value) => {
   try {
