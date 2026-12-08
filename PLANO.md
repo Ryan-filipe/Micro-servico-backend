@@ -40,7 +40,7 @@ flowchart LR
     K --> DBK[(PostgreSQL de catálogo)]
 ```
 
-O serviço de pedidos é dono dos usuários, credenciais, papéis e pedidos. O catálogo é dono dos produtos e do estoque. Cada serviço acessa apenas seu próprio banco. O catálogo valida JWTs localmente usando apenas a chave pública do emissor, conferindo assinatura, emissor, audiência e expiração; não consulta o banco de usuários. A chave de verificação é distribuída por configuração segura, sem expor segredo em código.
+O serviço de pedidos é dono dos usuários, credenciais, papéis e pedidos. O catálogo é dono dos produtos e do estoque. Cada serviço acessa apenas seu próprio banco. Tokens de usuário são assinados com RS256 pelo serviço de pedidos, usam `iss=pedidos` e `aud=micro-servico-api`, e incluem expiração. O catálogo verifica assinatura, emissor, audiência e expiração localmente com apenas a chave pública configurada em `JWT_PUBLIC_KEY` (PEM codificado em Base64); nunca recebe a chave privada nem consulta o banco de usuários. A verificação fixa RS256 e não aceita o algoritmo indicado pelo token como política.
 
 As chamadas do cliente ao serviço de pedidos usam JWT de usuário. O catálogo permite consulta pública de produtos, protege escritas com papel `admin`, e protege sua rota interna de consulta de produto usada por pedidos com autenticação de serviço. A fila usa credenciais próprias e mensagens validadas. O serviço de pedidos confia no papel `role` do JWT somente após validar sua assinatura e demais claims.
 
@@ -225,7 +225,9 @@ Cada fase tem branch `fase-N-nome`; não fazer push, merge ou deploy sem solicit
 - **Consistência eventual:** um pedido pode permanecer `pending` se um evento ficar retido. Definir timeout/monitoramento e procedimento para mensagens travadas na fase de mensageria.
 - **Falha entre gravação e publicação:** usar outbox e retries para evitar pedido pendente sem evento.
 - **Concorrência de estoque:** débito precisa ser condicional e transacional por todos os produtos; confirmar isolamento/estratégia no schema do catálogo.
-- **JWT entre serviços:** definir algoritmo, emissor, audiência, rotação e distribuição da chave na fundação. Preferência de arquitetura: assinatura assimétrica para o catálogo verificar tokens sem compartilhar chave de emissão.
+- **JWT entre serviços:** política definida nesta fase: RS256, `iss=pedidos`, `aud=micro-servico-api`, expiração obrigatória e chave pública em `JWT_PUBLIC_KEY` no catálogo. A chave privada permanece no serviço emissor; rotação e armazenamento em produção ficam para as fases de segurança e deploy.
+- **PostgreSQL local:** a fundação usava autenticação `trust`; corrigir nesta fase para senha configurada somente no `.env`, com portas locais vinculadas a `127.0.0.1`.
+- **Rate limit:** adicionar `express-rate-limit` junto com o login na Fase 4; nesta fase ainda não há rota de login.
 - **Autenticação entre serviços:** definir o mecanismo (chave de API, token de serviço ou IAM) na Fase 3, antes de implementar o endpoint interno.
 - **Resultado de estoque:** o único caminho de retorno ao serviço de pedidos é o evento `stock.processed.v1` pela fila.
 - **Pedido com múltiplos itens:** pedido é confirmado apenas se todo o conjunto puder ser debitado; não há reserva parcial.
