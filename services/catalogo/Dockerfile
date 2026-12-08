@@ -5,10 +5,13 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY services/catalogo/package.json ./services/catalogo/package.json
 COPY services/catalogo/tsconfig.json ./services/catalogo/tsconfig.json
+COPY services/catalogo/prisma ./services/catalogo/prisma
+COPY services/catalogo/prisma.config.ts ./services/catalogo/prisma.config.ts
 COPY services/pedidos/package.json ./services/pedidos/package.json
 COPY tsconfig.base.json ./tsconfig.base.json
 
 RUN npm ci
+RUN npm run prisma:generate --workspace=@micro-servico/catalogo
 
 COPY services/catalogo/src ./services/catalogo/src
 RUN npm run build --workspace=@micro-servico/catalogo
