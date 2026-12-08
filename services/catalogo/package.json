@@ -11,7 +11,7 @@
     "start": "node dist/server.js",
     "lint": "eslint src",
     "pretest": "npm run prisma:generate",
-    "test": "vitest run",
+    "test": "node --env-file-if-exists=../../.env ../../node_modules/vitest/vitest.mjs run",
     "prisma:generate": "prisma generate --config prisma.config.ts",
     "prisma:migrate:dev": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js migrate dev --config prisma.config.ts",
     "prisma:migrate:deploy": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js migrate deploy --config prisma.config.ts"
