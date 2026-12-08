@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import type { Logger } from "pino";
+import { ProductServiceError } from "../services/product.service.js";
 
 export const notFoundHandler: RequestHandler = (_request, response) => {
   response
@@ -12,6 +13,13 @@ export const createErrorHandler =
   (error, _request, response, next) => {
     if (response.headersSent) {
       next(error);
+      return;
+    }
+
+    if (error instanceof ProductServiceError) {
+      response.status(error.statusCode).json({
+        error: { code: error.code, message: error.message },
+      });
       return;
     }
 

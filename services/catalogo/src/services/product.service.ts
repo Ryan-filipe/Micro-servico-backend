@@ -19,7 +19,10 @@ const productFields = {
   stock: z.number().int().nonnegative(),
 };
 
-const createProductSchema = z.object(productFields).strict();
+const createProductSchema = z.object({
+  ...productFields,
+  description: z.string().trim().max(2000).optional(),
+}).strict();
 const updateProductSchema = z.object(productFields).partial().strict().refine(
   (value) => Object.keys(value).length > 0,
   "At least one field is required",

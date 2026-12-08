@@ -7,17 +7,23 @@ import {
   notFoundHandler,
 } from "./middleware/http-errors.js";
 import { createHealthRouter } from "./routes/health.routes.js";
+import { createProductRouter } from "./routes/product.routes.js";
+import type { ProductService } from "./services/product.service.js";
 
 interface AppOptions {
   serviceName: string;
   corsOrigin: string;
   logger: Logger;
+  productService?: ProductService;
+  jwtPublicKey?: string;
 }
 
 export const createApp = ({
   serviceName,
   corsOrigin,
   logger,
+  productService,
+  jwtPublicKey,
 }: AppOptions): express.Express => {
   const app = express();
   app.disable("x-powered-by");
@@ -40,6 +46,9 @@ export const createApp = ({
   });
 
   app.use(createHealthRouter(serviceName));
+  if (productService && jwtPublicKey) {
+    app.use("/products", createProductRouter(productService, jwtPublicKey));
+  }
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));
   return app;
