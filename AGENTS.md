@@ -22,7 +22,7 @@ Nível do dono: já usa TypeScript, Node, Express e npm. Está aprendendo arquit
 - Container: Docker; local com Docker Compose
 - CI/CD: GitHub Actions
 - Deploy: Google Cloud Run (ou equivalente definido no PLANO.md)
-- Dependências aprovadas: `helmet`, `cors`, `express-rate-limit`, `pino` (logs) e ESLint com suporte a TypeScript.
+- Dependências aprovadas: `helmet`, `cors`, `express-rate-limit`, `pino` (logs), `jose` (JWT) e ESLint com suporte a TypeScript.
 
 Não adicione dependências fora desta lista sem perguntar antes e explicar o motivo.
 
