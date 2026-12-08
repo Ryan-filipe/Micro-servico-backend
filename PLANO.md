@@ -40,7 +40,7 @@ flowchart LR
     K --> DBK[(PostgreSQL de catálogo)]
 ```
 
-O serviço de pedidos é dono dos usuários, credenciais, papéis e pedidos. O catálogo é dono dos produtos e do estoque. Cada serviço acessa apenas seu próprio banco. O catálogo valida JWTs localmente usando a chave pública do emissor (ou segredo compartilhado, conforme algoritmo definido na implementação), conferindo assinatura, emissor, audiência e expiração; não consulta o banco de usuários. A chave de verificação é distribuída por configuração segura, sem expor segredo em código.
+O serviço de pedidos é dono dos usuários, credenciais, papéis e pedidos. O catálogo é dono dos produtos e do estoque. Cada serviço acessa apenas seu próprio banco. O catálogo valida JWTs localmente usando apenas a chave pública do emissor, conferindo assinatura, emissor, audiência e expiração; não consulta o banco de usuários. A chave de verificação é distribuída por configuração segura, sem expor segredo em código.
 
 As chamadas do cliente ao serviço de pedidos usam JWT de usuário. O catálogo permite consulta pública de produtos, protege escritas com papel `admin`, e protege sua rota interna de consulta de produto usada por pedidos com autenticação de serviço. A fila usa credenciais próprias e mensagens validadas. O serviço de pedidos confia no papel `role` do JWT somente após validar sua assinatura e demais claims.
 
@@ -246,7 +246,7 @@ Cada fase tem branch `fase-N-nome`; não fazer push, merge ou deploy sem solicit
 
 - **Contexto:** Pedidos precisa relacionar usuários aos pedidos, enquanto catálogo deve autorizar operações administrativas sem depender do banco de usuários ou ficar indisponível quando pedidos estiver fora.
 - **Decisão:** Guardar usuários, hash de senha e papel no banco do serviço de pedidos. Emitir JWT assinado após login, com `sub`, `role`, `iss`, `aud` e expiração. Catálogo valida assinatura e claims localmente usando chave pública obtida por configuração segura; o seed cria admin e cadastro público só cria customer.
-- **Alternativas:** Banco de identidade compartilhado; introspecção remota de cada token no serviço de pedidos; segredo HMAC compartilhado pelos serviços.
+- **Alternativas:** Banco de identidade compartilhado; introspecção remota de cada token no serviço de pedidos; segredo HMAC compartilhado pelos serviços (rejeitado, pois daria ao catálogo capacidade de emitir tokens).
 - **Consequências:** Serviços mantêm autonomia e catálogo não precisa acessar usuários; exige proteger/rotacionar a chave privada e controlar duração/revogação de tokens. Assinatura assimétrica evita dar ao catálogo capacidade de emitir tokens.
 
 ### 3. Confirmação de estoque atômica e assíncrona
