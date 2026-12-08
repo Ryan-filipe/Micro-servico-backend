@@ -19,7 +19,7 @@ npm run dev
 
 Depois de copiar o arquivo, edite `.env`: defina `CATALOGO_DB_PASSWORD` e `PEDIDOS_DB_PASSWORD` com senhas locais; coloque a senha do catálogo também na `DATABASE_URL`; e substitua `JWT_PUBLIC_KEY` por uma chave pública RS256 em PEM codificada em Base64. O catálogo recebe somente a chave pública. Mantenha a chave privada fora do repositório, para uso exclusivo do serviço emissor.
 
-O comando `npm run dev` executa `docker compose up`. O Compose constrói os dois serviços e inicia dois PostgreSQL separados e RabbitMQ. Conexões TCP aos bancos exigem senha SCRAM vinda do `.env` e as portas do host ficam vinculadas a `127.0.0.1`. A autenticação `trust` vale apenas para sockets locais dentro do container, não para os serviços. O catálogo passa a usar seu banco nesta fase; pedidos e RabbitMQ ainda não têm lógica de negócio conectada.
+O comando `npm run dev` executa `docker compose up`. O Compose constrói os dois serviços e inicia dois PostgreSQL separados e RabbitMQ. Todas as conexões aos bancos exigem senha SCRAM vinda do `.env`, e as portas do host ficam vinculadas a `127.0.0.1`. O catálogo usa seu banco nesta fase; pedidos e RabbitMQ ainda não têm lógica de negócio conectada.
 
 As portas padrão são:
 
