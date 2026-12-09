@@ -80,6 +80,7 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       DATABASE_URL: postgresql://pedidos_app:${PEDIDOS_DB_PASSWORD:?Defina PEDIDOS_DB_PASSWORD no .env}@postgres-pedidos:5432/pedidos?schema=public
+      PEDIDOS_DATABASE_URL: postgresql://pedidos_app:${PEDIDOS_DB_PASSWORD:?Defina PEDIDOS_DB_PASSWORD no .env}@postgres-pedidos:5432/pedidos?schema=public
       CATALOG_BASE_URL: http://catalogo:3000
       JWT_PRIVATE_KEY_PATH: /run/secrets/pedidos-private.pem
       JWT_ISSUER: ${JWT_ISSUER:-pedidos}

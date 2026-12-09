@@ -12,6 +12,7 @@ node_modules/
 dist/
 **/dist/
 services/catalogo/src/generated/prisma/
+services/pedidos/src/generated/prisma/
 coverage/
 **/coverage/
 

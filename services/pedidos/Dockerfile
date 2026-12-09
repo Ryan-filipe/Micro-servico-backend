@@ -6,9 +6,12 @@ COPY package.json package-lock.json ./
 COPY services/catalogo/package.json ./services/catalogo/package.json
 COPY services/pedidos/package.json ./services/pedidos/package.json
 COPY services/pedidos/tsconfig.json ./services/pedidos/tsconfig.json
+COPY services/pedidos/prisma ./services/pedidos/prisma
+COPY services/pedidos/prisma.config.ts ./services/pedidos/prisma.config.ts
 COPY tsconfig.base.json ./tsconfig.base.json
 
 RUN npm ci
+RUN npm run prisma:generate --workspace=@micro-servico/pedidos
 
 COPY services/pedidos/src ./services/pedidos/src
 RUN npm run build --workspace=@micro-servico/pedidos
