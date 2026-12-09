@@ -6,11 +6,9 @@ export interface AuthenticatedUser {
   role: string;
 }
 
-declare global {
-  namespace Express {
-    interface Request {
-      auth?: AuthenticatedUser;
-    }
+declare module "express-serve-static-core" {
+  interface Request {
+    auth?: AuthenticatedUser;
   }
 }
 
