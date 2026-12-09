@@ -16,6 +16,18 @@ export const createErrorHandler =
       return;
     }
 
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "type" in error &&
+      error.type === "entity.parse.failed"
+    ) {
+      response.status(400).json({
+        error: { code: "INVALID_JSON", message: "Invalid JSON body" },
+      });
+      return;
+    }
+
     if (error instanceof ProductServiceError) {
       response.status(error.statusCode).json({
         error: { code: error.code, message: error.message },

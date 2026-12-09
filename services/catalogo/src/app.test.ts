@@ -24,4 +24,20 @@ describe("catalogo HTTP foundation", () => {
     expect(response.body.error.code).toBe("NOT_FOUND");
     expect(response.text).not.toContain("stack");
   });
+
+  it("returns a generic 400 for malformed JSON before route matching", async () => {
+    for (const path of ["/health", "/not-a-route"]) {
+      const response = await request(app)
+        .post(path)
+        .set("Content-Type", "application/json")
+        .send('{"name":');
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({
+        error: { code: "INVALID_JSON", message: "Invalid JSON body" },
+      });
+      expect(response.text).not.toContain("Unexpected");
+      expect(response.text).not.toContain("body-parser");
+    }
+  });
 });

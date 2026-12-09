@@ -15,6 +15,18 @@ export const createErrorHandler =
       return;
     }
 
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "type" in error &&
+      error.type === "entity.parse.failed"
+    ) {
+      response.status(400).json({
+        error: { code: "INVALID_JSON", message: "Invalid JSON body" },
+      });
+      return;
+    }
+
     logger.error(
       { errorName: error instanceof Error ? error.name : "UnknownError" },
       "Unhandled request error",
